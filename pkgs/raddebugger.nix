@@ -1,4 +1,6 @@
 {
+  release ? false,
+
   lib,
   stdenv,
   fetchFromGitHub,
@@ -41,7 +43,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   buildPhase = ''
     runHook preBuild
-    bash ./build.sh gcc raddbg
+    bash ./build.sh gcc raddbg ${lib.optionalString release "release"}
     runHook postBuild
   '';
 

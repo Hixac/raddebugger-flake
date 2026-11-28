@@ -2,14 +2,17 @@
 
 let
   cfg = config.programs.raddebugger;
-  pkg = pkgs.callPackage ../pkgs/raddebugger.nix { };
 in
 {
   options.programs.raddebugger = {
     enable = lib.mkEnableOption "Raddebugger debugger";
+
+    release = lib.mkEnableOption "Build the release version";
   };
 
   config = lib.mkIf cfg.enable {
-    home.packages = [ pkg ];
+    home.packages = [
+      pkgs.callPackage ../pkgs/raddebugger.nix { inherit (cfg) release; }
+    ];
   };
 }
