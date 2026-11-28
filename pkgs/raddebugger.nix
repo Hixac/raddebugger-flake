@@ -2,6 +2,7 @@
   release ? false,
 
   lib,
+  llvm,
   stdenv,
   fetchFromGitHub,
   libX11,
@@ -33,6 +34,7 @@ stdenv.mkDerivation (finalAttrs: {
     libXrandr
     libGL
     libglvnd
+    llvm
   ];
 
   postPatch = ''
