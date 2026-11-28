@@ -12,7 +12,7 @@ in
 
   config = lib.mkIf cfg.enable {
     home.packages = [
-      pkgs.callPackage ../pkgs/raddebugger.nix { inherit (cfg) release; }
+      (pkgs.callPackage ../pkgs/raddebugger.nix { inherit (cfg) release; })
     ];
   };
 }
