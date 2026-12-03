@@ -41,6 +41,14 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace build.sh \
       --replace-fail 'git describe --always --dirty' 'echo ${finalAttrs.version}' \
       --replace-fail 'git rev-parse HEAD' 'echo ${finalAttrs.src.rev or "unknown"}'
+
+    # x11: don't die on BadMatch from XSetInputFocus when the WM has the window
+    # unmapped (invisible tag / iconified / MapRequest still pending)
+    patch -p1 < ${./raddbg-x11-focus.patch}
+
+    # dwarf: bind forward-declared (DW_AT_declaration) UDTs to their complete
+    # definitions, so variables typed by the declaration don't render as `{}`
+    patch -p1 < ${./raddbg-dwarf-incomplete-types.patch}
   '';
 
   buildPhase = ''
