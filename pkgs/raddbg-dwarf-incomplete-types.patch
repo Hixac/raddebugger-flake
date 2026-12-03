@@ -1,0 +1,63 @@
+diff -ruN a/src/rdi_from_dwarf/rdi_from_dwarf.c b/src/rdi_from_dwarf/rdi_from_dwarf.c
+--- a/src/rdi_from_dwarf/rdi_from_dwarf.c
++++ b/src/rdi_from_dwarf/rdi_from_dwarf.c
+@@ -4486,6 +4486,59 @@
+   lane_sync();
+   
+   ////////////////////////////
++  //- rjf: resolve incomplete user-defined types to complete definitions with the same name
++  //
++  //  NOTE(rjf): some compilers (e.g. Odin via LLVM) emit a forward-declared
++  //  DW_TAG_structure_type (DW_AT_declaration) and reference it from variables, while the
++  //  complete definition is a separate DIE. Left alone, such variables resolve to a type
++  //  with no members, and the UI renders them as empty (`{}`).
++  if(lane_idx() == 0)
++  {
++    for(RDIM_TypeChunkNode *n = all_types->first; n != 0; n = n->next)
++    {
++      for(RDI_U64 idx = 0; idx < n->count; idx++)
++      {
++        RDIM_Type *t = &n->v[idx];
++        RDI_TypeKind complete_kind = RDI_TypeKind_Null;
++        switch(t->kind)
++        {
++          default:{}break;
++          case RDI_TypeKind_IncompleteStruct: {complete_kind = RDI_TypeKind_Struct;}break;
++          case RDI_TypeKind_IncompleteUnion:  {complete_kind = RDI_TypeKind_Union;}break;
++          case RDI_TypeKind_IncompleteClass:  {complete_kind = RDI_TypeKind_Class;}break;
++          case RDI_TypeKind_IncompleteEnum:   {complete_kind = RDI_TypeKind_Enum;}break;
++        }
++        if(complete_kind != RDI_TypeKind_Null && t->name.size != 0)
++        {
++          RDIM_Type *complete_type = 0;
++          for(RDIM_TypeChunkNode *m = all_types->first; m != 0 && complete_type == 0; m = m->next)
++          {
++            for(RDI_U64 idx2 = 0; idx2 < m->count; idx2++)
++            {
++              RDIM_Type *c = &m->v[idx2];
++              if(c->kind == complete_kind &&
++                 c->name.size == t->name.size &&
++                 memcmp(c->name.str, t->name.str, c->name.size) == 0)
++              {
++                complete_type = c;
++                break;
++              }
++            }
++          }
++          if(complete_type != 0)
++          {
++            t->kind        = complete_type->kind;
++            t->byte_size   = complete_type->byte_size;
++            t->udt         = complete_type->udt;
++            t->direct_type = complete_type->direct_type;
++          }
++        }
++      }
++    }
++  }
++  lane_sync();
++  
++  ////////////////////////////
+   //- rjf: fill result
+   //
+   RDIM_BakeParams result = {0};
